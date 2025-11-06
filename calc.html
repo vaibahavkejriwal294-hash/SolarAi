@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SolarAI - Solar Panel Installation Estimator</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/@turf/turf@6.5.0/turf.min.js"></script>
+    <script src="https://unpkg.com/suncalc@1.9.0/suncalc.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            height: 100vh;
+            background: #fff;
+        }
+        
+        /* Login Screen Styles */
+        #login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 50%, #ffc845 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+        
+        #login-screen.hidden {
+            display: none;
+        }
+        
+        .login-container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 400px;
+            width: 90%;
+        }
+        
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .login-header h1 {
+            font-size: 32px;
+            color: #ff4500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        
+        .login-header h1 svg {
+            width: 36px;
+            height: 36px;
+            fill: #ff4500;
+        }
+        
+        .login-header p {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .login-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+        
+        .login-tab {
+            flex: 1;
+            padding: 12px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .login-tab.active {
+            background: linear-gradient(135deg, #ff4500 0%, #ff6347 100%);
+            color: white;
+        }
+        
+        .login-form {
+            display: none;
+        }
+        
+        .login-form.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ffc845;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #ff6347;
+            box-shadow: 0 0 0 3px rgba(255, 99, 71, 0.1);
+        }
+        
+        .login-button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #ff4500 0%, #ff6347 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .login-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 69, 0, 0.3);
+        }
+        
+        .error-message {
+            background: #fee;
+            color: #c00;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            display: none;
+        }
+        
+        .error-message.show {
+            display: block;
+        }
+        
+        #sidebar {
+            width: 400px;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(180deg, #ff6b35 0%, #f7931e 50%, #ffc845 100%);
+            box-shadow: 4px 0 10px rgba(0, 0, 0, 0.1);
+            overflow-y: auto;
+        }
+        
+        #header {
+            background: linear-gradient(135deg, #ff4500 0%, #ff6347 100%);
+            color: white;
+            padding: 30px 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+        
+        #theme-toggle {
+            position: absolute;
+            top: 25px;
+            right: 70px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+        
+        #theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: rotate(180deg);
+        }
+        
+        #logout-btn {
+            position: absolute;
+            top: 25px;
+            right: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            font-weight: 600;
+        }
+        
+        #logout-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        #theme-toggle svg {
+            width: 24px;
+            height: 24px;
+            fill: white;
+        }
+        
+        #header h1 {
+            font-size: 36px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+        
+        .logo svg {
+            width: 40px;
+            height: 40px;
+            fill: white;
+        }
+        
+        #header p {
+            font-size: 14px;
+            opacity: 0.95;
+            margin-left: 52px;
+        }
+        
+        .user-info {
+            margin-top: 10px;
+            font-size: 13px;
+            opacity: 0.9;
+            margin-left: 52px;
+        }
+        
+        #controls {
+            background: white;
+            padding: 25px;
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .controls-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #ff4500;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .controls-title svg {
+            width: 20px;
+            height: 20px;
+            fill: #ff4500;
+        }
+        
+        #location-input {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            position: relative;
+        }
+        
+        label {
+            font-weight: 600;
+            color: #ff6347;
+            font-size: 14px;
+        }
+        
+        input[type="text"], input[type="number"], input[type="password"] {
+            padding: 12px;
+            border: 2px solid #ffc845;
+            border-radius: 8px;
+            font-size: 14px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+        
+        select {
+            padding: 12px;
+            border: 2px solid #ffc845;
+            border-radius: 8px;
+            font-size: 14px;
+            width: 100%;
+            transition: all 0.3s ease;
+            background: white;
+            cursor: pointer;
+        }
+        
+        input[type="text"]:focus, input[type="number"]:focus, input[type="password"]:focus, select:focus {
+            outline: none;
+            border-color: #ff6347;
+            box-shadow: 0 0 0 3px rgba(255, 99, 71, 0.1);
+        }
+        
+        #suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 2px solid #ffc845;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .suggestion-item {
+            padding: 12px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+            border-bottom: 1px solid #ffc84520;
+        }
+        
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+        
+        .suggestion-item:hover {
+            background: #fff5e6;
+        }
+        
+        .suggestion-name {
+            font-weight: 600;
+            color: #ff4500;
+            font-size: 14px;
+        }
+        
+        .suggestion-address {
+            font-size: 12px;
+            color: #666;
+            margin-top: 2px;
+        }
+        
+        button {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        button svg {
+            width: 18px;
+            height: 18px;
+            fill: white;
+        }
+        
+        #get-location {
+            background: linear-gradient(135deg, #ff4500 0%, #ff6347 100%);
+            color: white;
+            margin-bottom: 25px;
+        }
+        
+        #get-location:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 10px rgba(255, 69, 0, 0.3);
+        }
+        
+        #calculate-btn {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+        }
+        
+        #calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 10px rgba(40, 167, 69, 0.3);
+        }
+        
+        #save-location-btn {
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            color: white;
+            margin-top: 15px;
+        }
+        
+        #save-location-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 10px rgba(0, 123, 255, 0.3);
+        }
+        
+        .saved-locations {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #ffc84550;
+        }
+        
+        .saved-locations h3 {
+            font-size: 16px;
+            color: #ff4500;
+            margin-bottom: 15px;
+        }
+        
+        .saved-location-item {
+            background: #fff5e6;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .saved-location-item:hover {
+            background: #ffe5cc;
+            transform: translateX(5px);
+        }
+        
+        .saved-location-name {
+            font-weight: 600;
+            color: #ff4500;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        
+        .saved-location-details {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .delete-location {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+        
+        .delete-location:hover {
+            background: #c82333;
+        }
+        
+        #estimate {
+            background: linear-gradient(135deg, #ff6347 0%, #ff4500 100%);
+            color: white;
+            padding: 0;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(255, 69, 0, 0.2);
+            margin-top: 20px;
+            overflow: hidden;
+        }
+        
+        #estimate:empty {
+            display: none;
+        }
+        
+        .estimate-header {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px 20px;
+            font-size: 16px;
+            font-weight: 700;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .estimate-header svg {
+            width: 18px;
+            height: 18px;
+            fill: white;
+        }
+        
+        .estimate-content {
+            padding: 20px;
+        }
+        
+        .estimate-item {
+            margin-bottom: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        
+        .estimate-item:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+        
+        .estimate-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            opacity: 0.85;
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+        
+        .estimate-value {
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        
+        .estimate-unit {
+            font-size: 14px;
+            opacity: 0.9;
+            font-weight: 500;
+        }
+        
+        .estimate-note {
+            font-size: 11px;
+            opacity: 0.75;
+            margin-top: 4px;
+            font-style: italic;
+        }
+        
+        #map {
+            flex: 1;
+            width: 100%;
+            position: relative;
+        }
+        
+        .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #ffc845, transparent);
+            margin: 20px 0;
+        }
+        
+        /* Dark Mode Styles */
+        body.dark-mode {
+            background: #1a1a1a;
+        }
+        
+        body.dark-mode #sidebar {
+            background: linear-gradient(180deg, #2d1810 0%, #3d2415 50%, #4d3420 100%);
+        }
+        
+        body.dark-mode #header {
+            background: linear-gradient(135deg, #8b2500 0%, #a0301f 100%);
+        }
+        
+        body.dark-mode #controls {
+            background: #2a2a2a;
+            color: #e0e0e0;
+        }
+        
+        body.dark-mode .controls-title {
+            color: #ff6347;
+        }
+        
+        body.dark-mode label {
+            color: #ff8c69;
+        }
+        
+        body.dark-mode input[type="text"], body.dark-mode input[type="number"] {
+            background: #3a3a3a;
+            border: 2px solid #5a4a35;
+            color: #e0e0e0;
+        }
+        
+        body.dark-mode select {
+            background: #3a3a3a;
+            border: 2px solid #5a4a35;
+            color: #e0e0e0;
+        }
+        
+        body.dark-mode .saved-location-item {
+            background: #3a3a3a;
+        }
+        
+        body.dark-mode .saved-location-item:hover {
+            background: #4a4a4a;
+        }
+        
+        body.dark-mode .saved-locations h3 {
+            color: #ff8c69;
+        }
+        
+        @media (max-width: 968px) {
+            body {
+                flex-direction: column;
+            }
+            
+            #sidebar {
+                width: 100%;
+                max-height: 50vh;
+            }
+            
+            #header h1 {
+                font-size: 28px;
+            }
+        }
+
+        .logocost{
+            text-decoration: none;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="login-screen">
+        <div class="login-container">
+            <div class="login-header">
+                <h1>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="5"/>
+                        <line x1="12" y1="1" x2="12" y2="3" stroke="currentColor" stroke-width="2"/>
+                        <line x1="12" y1="21" x2="12" y2="23" stroke="currentColor" stroke-width="2"/>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" stroke="currentColor" stroke-width="2"/>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" stroke="currentColor" stroke-width="2"/>
+                        <line x1="1" y1="12" x2="3" y2="12" stroke="currentColor" stroke-width="2"/>
+                        <line x1="21" y1="12" x2="23" y2="12" stroke="currentColor" stroke-width="2"/>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" stroke="currentColor" stroke-width="2"/>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" stroke="currentColor" stroke-width="2"/>
+                    </svg>
+                     <a href="check.html">SolarAI</a>
+                </h1>
+                <p>Solar Panel Installation Estimator</p>
+            </div>
+            
+            <div class="login-tabs">
+                <button class="login-tab active" data-tab="login">Login</button>
+                <button class="login-tab" data-tab="register">Register</button>
+            </div>
+            
+            <div id="error-message" class="error-message"></div>
+            
+            <!-- Login Form -->
+            <form id="login-form" class="login-form active">
+                <div class="form-group">
+                    <label for="login-username">Username</label>
+                    <input type="text" id="login-username" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" required>
+                </div>
+                <button type="submit" class="login-button">Login</button>
+            </form>
+            
+            <!-- Register Form -->
+            <form id="register-form" class="login-form">
+                <div class="form-group">
+                    <label for="register-username">Username</label>
+                    <input type="text" id="register-username" required>
+                </div>
+                <div class="form-group">
+                    <label for="register-password">Password</label>
+                    <input type="password" id="register-password" required>
+                </div>
+                <div class="form-group">
+                    <label for="register-password-confirm">Confirm Password</label>
+                    <input type="password" id="register-password-confirm" required>
+                </div>
+                <button type="submit" class="login-button">Register</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="sidebar">
+        <div id="header">
+            <button id="theme-toggle" title="Toggle Dark Mode">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" id="moon-icon">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" id="sun-icon" style="display: none;">
+                    <circle cx="12" cy="12" r="5"/>
+                    <line x1="12" y1="1" x2="12" y2="3" stroke="white" stroke-width="2"/>
+                    <line x1="12" y1="21" x2="12" y2="23" stroke="white" stroke-width="2"/>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" stroke="white" stroke-width="2"/>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" stroke="white" stroke-width="2"/>
+                    <line x1="1" y1="12" x2="3" y2="12" stroke="white" stroke-width="2"/>
+                    <line x1="21" y1="12" x2="23" y2="12" stroke="white" stroke-width="2"/>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" stroke="white" stroke-width="2"/>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" stroke="white" stroke-width="2"/>
+                </svg>
+            </button>
+            <button id="logout-btn" title="Logout">Exit</button>
+            <h1>
+                <span class="logo">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="5"/>
+                        <line x1="12" y1="1" x2="12" y2="3" stroke="white" stroke-width="2"/>
+                        <line x1="12" y1="21" x2="12" y2="23" stroke="white" stroke-width="2"/>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" stroke="white" stroke-width="2"/>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" stroke="white" stroke-width="2"/>
+                        <line x1="1" y1="12" x2="3" y2="12" stroke="white" stroke-width="2"/>
+                        <line x1="21" y1="12" x2="23" y2="12" stroke="white" stroke-width="2"/>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" stroke="white" stroke-width="2"/>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" stroke="white" stroke-width="2"/>
+                    </svg>
+                </span>
+              <a href="check.html" class="logocost">SolarAI</a>
+            </h1>
+            <p>Intelligent Solar Panel Installation Estimator</p>
+            <div class="user-info">Logged in as: <strong id="current-username"></strong></div>
+        </div>
+        
+        <div id="controls">
+            <div class="controls-title">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                    <circle cx="12" cy="10" r="3"/>
+                </svg>
+                Location Settings
+            </div>
+            
+            <button id="get-location">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+                    <circle cx="12" cy="12" r="3"/>
+                </svg>
+                Get My Location
+            </button>
+            
+            <div class="divider"></div>
+            
+            <div id="location-input">
+                <div class="input-group">
+                    <label for="location-search">Search Location:</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="location-search" placeholder="Enter city, address, or landmark" style="flex: 1;">
+                        <button id="calculate-btn" style="width: auto; padding: 12px 20px; flex-shrink: 0;">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                                <line x1="18" y1="20" x2="18" y2="10" stroke="currentColor" stroke-width="2"/>
+                                <line x1="12" y1="20" x2="12" y2="4" stroke="currentColor" stroke-width="2"/>
+                                <line x1="6" y1="20" x2="6" y2="14" stroke="currentColor" stroke-width="2"/>
+                            </svg>
+                            Calculate
+                        </button>
+                    </div>
+                    <div id="suggestions"></div>
+                </div>
+                <div class="input-group">
+                    <label for="radius">Analysis Radius (meters):</label>
+                    <input type="number" id="radius" value="1000" min="100" max="5000" step="100">
+                </div>
+                <div class="input-group">
+                    <label for="area-type">Analysis Type:</label>
+                    <select id="area-type">
+                        <option value="building">Roof Area (Buildings)</option>
+                        <option value="grassland">Grassland Area</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="map-click-mode" style="width: auto; cursor: pointer;">
+                        <span>Enable map click to select location</span>
+                    </label>
+                </div>
+                
+                <button id="save-location-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                        <polyline points="17 21 17 13 7 13 7 21"/>
+                        <polyline points="7 3 7 8 15 8"/>
+                    </svg>
+                    Save Current Location
+                </button>
+            </div>
+            
+            <div class="saved-locations">
+                <h3>Saved Locations</h3>
+                <div id="saved-locations-list"></div>
+            </div>
+            
+            <div id="estimate"></div>
+        </div>
+    </div>
+    
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // localStorage fallback for persistence
+        const localStorageFallback = {
+            get(key) {
+                try {
+                    const value = localStorage.getItem(key);
+                    if (value !== null) {
+                        return Promise.resolve({ key, value, shared: false });
+                    }
+                    return Promise.reject(new Error('Key not found'));
+                } catch (error) {
+                    return Promise.reject(error);
+                }
+            },
+            set(key, value) {
+                try {
+                    localStorage.setItem(key, value);
+                    return Promise.resolve({ key, value, shared: false });
+                } catch (error) {
+                    return Promise.reject(error);
+                }
+            },
+            delete(key) {
+                try {
+                    localStorage.removeItem(key);
+                    return Promise.resolve({ key, deleted: true, shared: false });
+                } catch (error) {
+                    return Promise.reject(error);
+                }
+            },
+            list(prefix) {
+                try {
+                    const keys = [];
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const key = localStorage.key(i);
+                        if (!prefix || key.startsWith(prefix)) {
+                            keys.push(key);
+                        }
+                    }
+                    return Promise.resolve({ keys, prefix, shared: false });
+                } catch (error) {
+                    return Promise.reject(error);
+                }
+            }
+        };
+        
+        // In-memory storage fallback (last resort)
+        const memoryStorage = {
+            data: {},
+            get(key) {
+                if (this.data.hasOwnProperty(key)) {
+                    return Promise.resolve({ key, value: this.data[key], shared: false });
+                }
+                return Promise.reject(new Error('Key not found'));
+            },
+            set(key, value) {
+                this.data[key] = value;
+                return Promise.resolve({ key, value, shared: false });
+            },
+            delete(key) {
+                if (this.data.hasOwnProperty(key)) {
+                    delete this.data[key];
+                    return Promise.resolve({ key, deleted: true, shared: false });
+                }
+                return Promise.resolve(null);
+            },
+            list(prefix) {
+                const keys = Object.keys(this.data).filter(k => !prefix || k.startsWith(prefix));
+                return Promise.resolve({ keys, prefix, shared: false });
+            }
+        };
+        
+        // Check available storage options
+        const isWindowStorageAvailable = typeof window.storage !== 'undefined';
+        const isLocalStorageAvailable = (() => {
+            try {
+                const test = '__storage_test__';
+                localStorage.setItem(test, test);
+                localStorage.removeItem(test);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        })();
+        
+        // Determine which storage to use
+        let storageType = 'memory';
+        if (isWindowStorageAvailable) {
+            storageType = 'persistent';
+        } else if (isLocalStorageAvailable) {
+            storageType = 'localStorage';
+        }
+        
+        console.log(`Using ${storageType} storage`);
+        
+        // Persistent Storage Backend with multiple fallbacks
+        const storage = {
+            async get(key) {
+                if (isWindowStorageAvailable) {
+                    try {
+                        return await window.storage.get(key, false);
+                    } catch (error) {
+                        throw new Error('Key not found');
+                    }
+                } else if (isLocalStorageAvailable) {
+                    return localStorageFallback.get(key);
+                } else {
+                    return memoryStorage.get(key);
+                }
+            },
+            async set(key, value) {
+                if (isWindowStorageAvailable) {
+                    try {
+                        return await window.storage.set(key, value, false);
+                    } catch (error) {
+                        console.error('Storage set error:', error);
+                        throw error;
+                    }
+                } else if (isLocalStorageAvailable) {
+                    return localStorageFallback.set(key, value);
+                } else {
+                    return memoryStorage.set(key, value);
+                }
+            },
+            async delete(key) {
+                if (isWindowStorageAvailable) {
+                    try {
+                        return await window.storage.delete(key, false);
+                    } catch (error) {
+                        console.error('Storage delete error:', error);
+                        return null;
+                    }
+                } else if (isLocalStorageAvailable) {
+                    return localStorageFallback.delete(key);
+                } else {
+                    return memoryStorage.delete(key);
+                }
+            },
+            async list(prefix) {
+                if (isWindowStorageAvailable) {
+                    try {
+                        return await window.storage.list(prefix, false);
+                    } catch (error) {
+                        console.error('Storage list error:', error);
+                        return { keys: [], prefix, shared: false };
+                    }
+                } else if (isLocalStorageAvailable) {
+                    return localStorageFallback.list(prefix);
+                } else {
+                    return memoryStorage.list(prefix);
+                }
+            }
+        };
+        
+        // Authentication and User Management
+        let currentUser = null;
+        
+        // Check for existing session on page load
+        async function checkExistingSession() {
+            try {
+                const sessionResult = await storage.get('current-session');
+                if (sessionResult && sessionResult.value) {
+                    const sessionData = JSON.parse(sessionResult.value);
+                    const sessionAge = Date.now() - new Date(sessionData.loginTime).getTime();
+                    
+                    // Session valid for 30 days
+                    if (sessionAge < 30 * 24 * 60 * 60 * 1000) {
+                        currentUser = sessionData.username;
+                        document.getElementById('current-username').textContent = currentUser;
+                        document.getElementById('login-screen').classList.add('hidden');
+                        await loadSavedLocations();
+                        await loadUserPreferences();
+                        return true;
+                    } else {
+                        await storage.delete('current-session');
+                    }
+                }
+            } catch (error) {
+                console.log('No existing session found');
+            }
+            return false;
+        }
+        
+        // Save current session
+        async function saveSession(username) {
+            try {
+                const sessionData = {
+                    username: username,
+                    loginTime: new Date().toISOString()
+                };
+                await storage.set('current-session', JSON.stringify(sessionData));
+            } catch (error) {
+                console.error('Error saving session:', error);
+            }
+        }
+        
+        // Clear session
+        async function clearSession() {
+            try {
+                await storage.delete('current-session');
+            } catch (error) {
+                console.error('Error clearing session:', error);
+            }
+        }
+        
+        // Save user preferences (theme, etc.)
+        async function saveUserPreferences() {
+            if (!currentUser) return;
+            try {
+                const preferences = {
+                    darkMode: document.body.classList.contains('dark-mode')
+                };
+                await storage.set(`prefs:${currentUser}`, JSON.stringify(preferences));
+            } catch (error) {
+                console.error('Error saving preferences:', error);
+            }
+        }
+        
+        // Load user preferences
+        async function loadUserPreferences() {
+            if (!currentUser) return;
+            try {
+                const result = await storage.get(`prefs:${currentUser}`);
+                if (result && result.value) {
+                    const preferences = JSON.parse(result.value);
+                    if (preferences.darkMode && !document.body.classList.contains('dark-mode')) {
+                        themeToggle.click();
+                    }
+                }
+            } catch (error) {
+                console.log('No preferences found');
+            }
+        }
+        
+        // Login/Register Tab Switching
+        document.querySelectorAll('.login-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.login-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.login-form').forEach(f => f.classList.remove('active'));
+                tab.classList.add('active');
+                const formId = tab.dataset.tab === 'login' ? 'login-form' : 'register-form';
+                document.getElementById(formId).classList.add('active');
+                hideError();
+            });
+        });
+        
+        function showError(message) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+        }
+        
+        function hideError() {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.classList.remove('show');
+        }
+        
+        // Register Form Handler
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideError();
+            
+            const username = document.getElementById('register-username').value.trim();
+            const password = document.getElementById('register-password').value;
+            const confirmPassword = document.getElementById('register-password-confirm').value;
+            
+            if (username.length < 3) {
+                showError('Username must be at least 3 characters');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showError('Password must be at least 6 characters');
+                return;
+            }
+            
+            if (password !== confirmPassword) {
+                showError('Passwords do not match');
+                return;
+            }
+            
+            try {
+                let existingUser = null;
+                try {
+                    existingUser = await storage.get(`user:${username}`);
+                } catch (err) {
+                    existingUser = null;
+                }
+                
+                if (existingUser) {
+                    showError('Username already exists');
+                    return;
+                }
+                
+                const userData = {
+                    username: username,
+                    password: password,
+                    createdAt: new Date().toISOString()
+                };
+                
+                try {
+                    const result = await storage.set(`user:${username}`, JSON.stringify(userData));
+                    
+                    if (!result) {
+                        showError('Registration failed. Please try again.');
+                        console.error('Storage set returned null');
+                        return;
+                    }
+                    
+                    const errorDiv = document.getElementById('error-message');
+                    errorDiv.textContent = storageType === 'persistent' 
+                        ? 'Registration successful! Please login.' 
+                        : storageType === 'localStorage'
+                        ? 'Registration successful! Please login. (Using browser localStorage)'
+                        : 'Registration successful! Please login. (Session only - data will not persist after refresh)';
+                    errorDiv.style.background = storageType === 'memory' ? '#fff3cd' : '#d4edda';
+                    errorDiv.style.color = storageType === 'memory' ? '#856404' : '#155724';
+                    errorDiv.classList.add('show');
+                    
+                    setTimeout(() => {
+                        document.querySelector('[data-tab="login"]').click();
+                        document.getElementById('login-username').value = username;
+                        hideError();
+                    }, 2000);
+                } catch (storageError) {
+                    console.error('Storage error:', storageError);
+                    showError('Registration failed: ' + storageError.message);
+                }
+                
+            } catch (error) {
+                showError('Registration failed: ' + error.message);
+                console.error('Registration error:', error);
+            }
+        });
+        
+        // Login Form Handler
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideError();
+            
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            
+            try {
+                let userResult = null;
+                try {
+                    userResult = await storage.get(`user:${username}`);
+                } catch (err) {
+                    showError('Invalid username or password');
+                    return;
+                }
+                
+                if (!userResult || !userResult.value) {
+                    showError('Invalid username or password');
+                    return;
+                }
+                
+                const userData = JSON.parse(userResult.value);
+                
+                if (userData.password !== password) {
+                    showError('Invalid username or password');
+                    return;
+                }
+                
+                currentUser = username;
+                document.getElementById('current-username').textContent = username;
+                document.getElementById('login-screen').classList.add('hidden');
+                await saveSession(username);
+                await loadSavedLocations();
+                await loadUserPreferences();
+                
+            } catch (error) {
+                showError('Login failed: ' + error.message);
+                console.error('Login error:', error);
+            }
+        });
+        
+        // Logout Handler
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+            await clearSession();
+            currentUser = null;
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('login-username').value = '';
+            document.getElementById('login-password').value = '';
+            document.getElementById('saved-locations-list').innerHTML = '';
+            document.getElementById('estimate').innerHTML = '';
+            if (currentMarker) map.removeLayer(currentMarker);
+            if (radiusCircle) map.removeLayer(radiusCircle);
+            buildingsLayer.clearLayers();
+        });
+        
+        // Save Location Handler
+        document.getElementById('save-location-btn').addEventListener('click', async () => {
+            if (!currentUser) {
+                alert('Please login first');
+                return;
+            }
+            
+            if (!selectedLocation) {
+                alert('Please select a location first');
+                return;
+            }
+            
+            const locationName = prompt('Enter a name for this location:');
+            if (!locationName) return;
+            
+            try {
+                const locationId = `location:${currentUser}:${Date.now()}`;
+                const locationData = {
+                    name: locationName,
+                    lat: selectedLocation.lat,
+                    lng: selectedLocation.lng,
+                    radius: parseInt(document.getElementById('radius').value),
+                    areaType: document.getElementById('area-type').value,
+                    address: document.getElementById('location-search').value,
+                    savedAt: new Date().toISOString()
+                };
+                
+                await storage.set(locationId, JSON.stringify(locationData));
+                alert('Location saved successfully!');
+                await loadSavedLocations();
+                
+            } catch (error) {
+                alert('Failed to save location. Please try again.');
+                console.error('Save location error:', error);
+            }
+        });
+        
+        // Load Saved Locations
+        async function loadSavedLocations() {
+            if (!currentUser) return;
+            
+            try {
+                const result = await storage.list(`location:${currentUser}:`);
+                
+                if (!result || !result.keys || result.keys.length === 0) {
+                    document.getElementById('saved-locations-list').innerHTML = '<p style="color: #666; font-size: 13px;">No saved locations yet</p>';
+                    return;
+                }
+                
+                const locations = [];
+                for (const key of result.keys) {
+                    try {
+                        const locationResult = await storage.get(key);
+                        if (locationResult && locationResult.value) {
+                            const locationData = JSON.parse(locationResult.value);
+                            locations.push({ key, ...locationData });
+                        }
+                    } catch (error) {
+                        console.error('Error loading location:', error);
+                    }
+                }
+                
+                locations.sort((a, b) => new Date(b.savedAt) - new Date(a.savedAt));
+                
+                const html = locations.map(loc => `
+                    <div class="saved-location-item" data-key="${loc.key}" data-lat="${loc.lat}" data-lng="${loc.lng}" data-radius="${loc.radius}" data-type="${loc.areaType}" data-address="${loc.address || ''}">
+                        <button class="delete-location" data-key="${loc.key}">×</button>
+                        <div class="saved-location-name">${loc.name}</div>
+                        <div class="saved-location-details">${loc.address || 'Unknown address'}</div>
+                        <div class="saved-location-details" style="margin-top: 4px;">Radius: ${loc.radius}m • ${loc.areaType === 'building' ? 'Buildings' : 'Grassland'}</div>
+                    </div>
+                `).join('');
+                
+                document.getElementById('saved-locations-list').innerHTML = html;
+                
+                document.querySelectorAll('.saved-location-item').forEach(item => {
+                    item.addEventListener('click', (e) => {
+                        if (e.target.classList.contains('delete-location')) return;
+                        
+                        const lat = parseFloat(item.dataset.lat);
+                        const lng = parseFloat(item.dataset.lng);
+                        const radius = parseInt(item.dataset.radius);
+                        const areaType = item.dataset.type;
+                        const address = item.dataset.address;
+                        
+                        selectedLocation = { lat, lng };
+                        document.getElementById('location-search').value = address;
+                        document.getElementById('radius').value = radius;
+                        document.getElementById('area-type').value = areaType;
+                        
+                        map.setView([lat, lng], 16);
+                        updateMarkerAndRadius(lat, lng, radius);
+                    });
+                });
+                
+                document.querySelectorAll('.delete-location').forEach(btn => {
+                    btn.addEventListener('click', async (e) => {
+                        e.stopPropagation();
+                        if (!confirm('Delete this saved location?')) return;
+                        
+                        try {
+                            await storage.delete(btn.dataset.key);
+                            await loadSavedLocations();
+                        } catch (error) {
+                            alert('Failed to delete location');
+                            console.error('Delete error:', error);
+                        }
+                    });
+                });
+                
+            } catch (error) {
+                console.error('Error loading saved locations:', error);
+                document.getElementById('saved-locations-list').innerHTML = '<p style="color: #c00; font-size: 13px;">Error loading locations</p>';
+            }
+        }
+        
+        // Initialize the map
+        const map = L.map('map').setView([51.505, -0.09], 13);
+        
+        const lightTileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        });
+        
+        const darkTileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+        });
+        
+        const themeToggle = document.getElementById('theme-toggle');
+        const moonIcon = document.getElementById('moon-icon');
+        const sunIcon = document.getElementById('sun-icon');
+        const body = document.body;
+        
+        themeToggle.addEventListener('click', async () => {
+            body.classList.toggle('dark-mode');
+            if (body.classList.contains('dark-mode')) {
+                moonIcon.style.display = 'none';
+                sunIcon.style.display = 'block';
+                map.removeLayer(lightTileLayer);
+                darkTileLayer.addTo(map);
+            } else {
+                moonIcon.style.display = 'block';
+                sunIcon.style.display = 'none';
+                map.removeLayer(darkTileLayer);
+                lightTileLayer.addTo(map);
+            }
+            await saveUserPreferences();
+        });
+
+        lightTileLayer.addTo(map);
+
+        let buildingsLayer = L.layerGroup().addTo(map);
+        let currentMarker = null;
+        let radiusCircle = null;
+        let loadingCircle = null;
+        let mapClickEnabled = false;
+        let selectedLocation = null;
+        
+        const costPerSqM = 415;
+        const wattsPerSqM = 150;
+        const avgSunHoursPerDay = 5;
+        const avgHouseholdConsumptionKWhPerDay = 15;
+
+        function createMarkerIcon() {
+            return L.divIcon({
+                className: 'custom-marker',
+                html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="36" height="36">
+                    <path fill="#10b981" stroke="white" stroke-width="1.5" d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                    <circle cx="12" cy="10" r="3" fill="white"/>
+                </svg>`,
+                iconSize: [36, 36],
+                iconAnchor: [18, 36]
+            });
+        }
+
+        function updateMarkerAndRadius(lat, lng, radius) {
+            if (currentMarker) map.removeLayer(currentMarker);
+            if (radiusCircle) map.removeLayer(radiusCircle);
+            if (loadingCircle) map.removeLayer(loadingCircle);
+            
+            currentMarker = L.marker([lat, lng], {icon: createMarkerIcon()}).addTo(map);
+            radiusCircle = L.circle([lat, lng], {
+                color: '#ff6347',
+                fillColor: '#ff6347',
+                fillOpacity: 0.1,
+                radius: radius,
+                weight: 2
+            }).addTo(map);
+        }
+        
+        function showLoadingAnimation(lat, lng, targetRadius) {
+            if (loadingCircle) map.removeLayer(loadingCircle);
+            
+            let currentRadius = 0;
+            const steps = 60;
+            const radiusIncrement = targetRadius / steps;
+            
+            loadingCircle = L.circle([lat, lng], {
+                color: '#ff4d64',
+                fillColor: '#ff4d64',
+                fillOpacity: 0.3,
+                radius: 0,
+                weight: 3
+            }).addTo(map);
+            
+            const animate = () => {
+                currentRadius += radiusIncrement;
+                if (currentRadius >= targetRadius) {
+                    currentRadius = targetRadius;
+                    loadingCircle.setRadius(currentRadius);
+                    setTimeout(() => {
+                        if (loadingCircle) {
+                            map.removeLayer(loadingCircle);
+                            loadingCircle = null;
+                        }
+                    }, 300);
+                } else {
+                    loadingCircle.setRadius(currentRadius);
+                    requestAnimationFrame(animate);
+                }
+            };
+            
+            requestAnimationFrame(animate);
+        }
+
+        document.getElementById('get-location').addEventListener('click', () => {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition((position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    const radius = parseInt(document.getElementById('radius').value);
+                    
+                    selectedLocation = {lat, lng};
+                    map.setView([lat, lng], 16);
+                    updateMarkerAndRadius(lat, lng, radius);
+                    
+                    fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            document.getElementById('location-search').value = data.display_name;
+                        });
+                });
+            } else {
+                alert('Geolocation is not supported by this browser.');
+            }
+        });
+
+        const locationSearch = document.getElementById('location-search');
+        const suggestionsDiv = document.getElementById('suggestions');
+        let searchTimeout;
+
+        locationSearch.addEventListener('input', (e) => {
+            clearTimeout(searchTimeout);
+            const query = e.target.value.trim();
+            
+            if (query.length < 3) {
+                suggestionsDiv.style.display = 'none';
+                return;
+            }
+            
+            searchTimeout = setTimeout(() => {
+                fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.length === 0) {
+                            suggestionsDiv.style.display = 'none';
+                            return;
+                        }
+                        
+                        suggestionsDiv.innerHTML = data.map(item => `
+                            <div class="suggestion-item" data-lat="${item.lat}" data-lon="${item.lon}" data-name="${item.display_name}">
+                                <div class="suggestion-name">${item.name || 'Unknown'}</div>
+                                <div class="suggestion-address">${item.display_name}</div>
+                            </div>
+                        `).join('');
+                        
+                        suggestionsDiv.style.display = 'block';
+                        
+                        document.querySelectorAll('.suggestion-item').forEach(item => {
+                            item.addEventListener('click', () => {
+                                const lat = parseFloat(item.dataset.lat);
+                                const lon = parseFloat(item.dataset.lon);
+                                const name = item.dataset.name;
+                                const radius = parseInt(document.getElementById('radius').value);
+                                
+                                selectedLocation = {lat, lng: lon};
+                                locationSearch.value = name;
+                                suggestionsDiv.style.display = 'none';
+                                
+                                map.setView([lat, lon], 16);
+                                updateMarkerAndRadius(lat, lon, radius);
+                            });
+                        });
+                    })
+                    .catch(error => {
+                        console.error('Error fetching suggestions:', error);
+                        suggestionsDiv.style.display = 'none';
+                    });
+            }, 300);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#location-input')) {
+                suggestionsDiv.style.display = 'none';
+            }
+        });
+
+        const mapClickCheckbox = document.getElementById('map-click-mode');
+        mapClickCheckbox.addEventListener('change', (e) => {
+            mapClickEnabled = e.target.checked;
+            map.getContainer().style.cursor = mapClickEnabled ? 'crosshair' : '';
+        });
+
+        map.on('click', (e) => {
+            if (mapClickEnabled) {
+                const lat = e.latlng.lat;
+                const lng = e.latlng.lng;
+                const radius = parseInt(document.getElementById('radius').value);
+                
+                selectedLocation = {lat, lng};
+                updateMarkerAndRadius(lat, lng, radius);
+                
+                fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        document.getElementById('location-search').value = data.display_name;
+                    })
+                    .catch(error => console.error('Error reverse geocoding:', error));
+            }
+        });
+
+        document.getElementById('calculate-btn').addEventListener('click', () => {
+            if (selectedLocation) {
+                const radius = parseInt(document.getElementById('radius').value);
+                const areaType = document.getElementById('area-type').value;
+                showLoadingAnimation(selectedLocation.lat, selectedLocation.lng, radius);
+                loadData(selectedLocation.lat, selectedLocation.lng, radius, areaType);
+            } else {
+                alert('Please select a location first (use "Get My Location", search, or click on the map).');
+            }
+        });
+
+        document.getElementById('radius').addEventListener('change', () => {
+            if (selectedLocation) {
+                const radius = parseInt(document.getElementById('radius').value);
+                if (radiusCircle) map.removeLayer(radiusCircle);
+                radiusCircle = L.circle([selectedLocation.lat, selectedLocation.lng], {
+                    color: '#ff6347',
+                    fillColor: '#ff6347',
+                    fillOpacity: 0.1,
+                    radius: radius,
+                    weight: 2
+                }).addTo(map);
+            }
+        });
+
+        function loadBuildings(lat, lng, radius) {
+            buildingsLayer.clearLayers();
+            
+            const query = `[out:json];way(around:${radius},${lat},${lng})[building];out geom;`;
+            const url = `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`;
+
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    let totalArea = 0;
+                    let totalShadedArea = 0;
+                    const now = new Date();
+                    const sunPos = SunCalc.getPosition(now, lat, lng);
+                    const sunAzimuth = sunPos.azimuth;
+                    const sunAltitude = sunPos.altitude;
+
+                    data.elements.forEach(element => {
+                        if (element.geometry) {
+                            const coords = element.geometry.map(point => [point.lon, point.lat]);
+                            const polygon = turf.polygon([coords]);
+                            const area = turf.area(polygon);
+                            totalArea += area;
+
+                            const centroid = turf.centroid(polygon);
+                            const bearing = turf.bearing(turf.point([lng, lat]), centroid);
+                            const sunBearing = sunAzimuth * (180 / Math.PI);
+                            const angleDiff = Math.abs(bearing - sunBearing);
+                            let shadedFraction = 0;
+                            if (sunAltitude < Math.PI / 6) {
+                                shadedFraction = 0.5;
+                            } else if (angleDiff > 90) {
+                                shadedFraction = 0.3;
+                            }
+                            totalShadedArea += area * shadedFraction;
+
+                            const leafletCoords = coords.map(coord => [coord[1], coord[0]]);
+                            L.polygon(leafletCoords, {color: 'red', fillColor: 'red', fillOpacity: 0.2}).addTo(buildingsLayer);
+                        }
+                    });
+                    
+                    displayEstimates(totalArea, totalShadedArea, radius, 'Roof');
+                })
+                .catch(error => console.error('Error fetching data:', error));
+        }
+
+        function loadGrassland(lat, lng, radius) {
+            buildingsLayer.clearLayers();
+            
+            const query = `[out:json];(
+                way(around:${radius},${lat},${lng})[landuse=grass];
+                way(around:${radius},${lat},${lng})[landuse=meadow];
+                way(around:${radius},${lat},${lng})[leisure=park];
+                way(around:${radius},${lat},${lng})[natural=grassland];
+            );out geom;`;
+            const url = `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`;
+
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    let totalArea = 0;
+                    let totalShadedArea = 0;
+                    const now = new Date();
+                    const sunPos = SunCalc.getPosition(now, lat, lng);
+                    const sunAltitude = sunPos.altitude;
+
+                    data.elements.forEach(element => {
+                        if (element.geometry) {
+                            const coords = element.geometry.map(point => [point.lon, point.lat]);
+                            const polygon = turf.polygon([coords]);
+                            const area = turf.area(polygon);
+                            totalArea += area;
+
+                            let shadedFraction = 0;
+                            if (sunAltitude < Math.PI / 6) {
+                                shadedFraction = 0.2;
+                            }
+                            totalShadedArea += area * shadedFraction;
+
+                            const leafletCoords = coords.map(coord => [coord[1], coord[0]]);
+                            L.polygon(leafletCoords, {color: 'green', fillColor: 'green', fillOpacity: 0.2}).addTo(buildingsLayer);
+                        }
+                    });
+                    
+                    displayEstimates(totalArea, totalShadedArea, radius, 'Grassland');
+                })
+                .catch(error => console.error('Error fetching data:', error));
+        }
+
+        function loadData(lat, lng, radius, areaType) {
+            if (areaType === 'building') {
+                loadBuildings(lat, lng, radius);
+            } else {
+                loadGrassland(lat, lng, radius);
+            }
+        }
+
+        function displayEstimates(totalArea, totalShadedArea, radius, areaLabel) {
+            const unshadedArea = totalArea - totalShadedArea;
+            const estimatedCost = totalShadedArea * costPerSqM;
+            const totalPowerWatts = unshadedArea * wattsPerSqM;
+            const dailyPowerKWh = (totalPowerWatts / 1000) * avgSunHoursPerDay;
+            const daysLast = dailyPowerKWh / avgHouseholdConsumptionKWhPerDay;
+            
+            document.getElementById('estimate').innerHTML = `
+                <div class="estimate-header">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                        <line x1="18" y1="20" x2="18" y2="10" stroke="currentColor" stroke-width="2"/>
+                        <line x1="12" y1="20" x2="12" y2="4" stroke="currentColor" stroke-width="2"/>
+                        <line x1="6" y1="20" x2="6" y2="14" stroke="currentColor" stroke-width="2"/>
+                    </svg>
+                    Solar Installation Estimates
+                </div>
+                <div class="estimate-content">
+                    <div class="estimate-item">
+                        <div class="estimate-label">Total ${areaLabel} Area</div>
+                        <div class="estimate-value">${totalArea.toFixed(2)} <span class="estimate-unit">m²</span></div>
+                    </div>
+                    <div class="estimate-item">
+                        <div class="estimate-label">Shaded Area</div>
+                        <div class="estimate-value">${totalShadedArea.toFixed(2)} <span class="estimate-unit">m²</span></div>
+                    </div>
+                    <div class="estimate-item">
+                        <div class="estimate-label">Installation Cost</div>
+                        <div class="estimate-value">₹${estimatedCost.toFixed(2)}</div>
+                        <div class="estimate-note">Based on ₹415/m² for shaded areas</div>
+                    </div>
+                    <div class="estimate-item">
+                        <div class="estimate-label">Daily Power Generation</div>
+                        <div class="estimate-value">${dailyPowerKWh.toFixed(2)} <span class="estimate-unit">kWh</span></div>
+                    </div>
+                    <div class="estimate-item">
+                        <div class="estimate-label">Power Duration per Household</div>
+                        <div class="estimate-value">${daysLast.toFixed(2)} <span class="estimate-unit">days</span></div>
+                        <div class="estimate-note">Assuming 15 kWh/day consumption</div>
+                    </div>
+                    <div class="estimate-item">
+                        <div class="estimate-label">Analysis Radius</div>
+                        <div class="estimate-value">${radius} <span class="estimate-unit">meters</span></div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Initialize app on page load
+        (async function initApp() {
+            const hasSession = await checkExistingSession();
+            if (!hasSession) {
+                document.getElementById('login-screen').classList.remove('hidden');
+            }
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SolarAI - Future of Energy</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0500;
+            --bg-secondary: #0f0a05;
+            --bg-card: #1a0f0a;
+            --text-primary: #ffffff;
+            --text-secondary: #b8b8b8;
+            --accent: #ff8800;
+            --accent-glow: rgba(255, 136, 0, 0.6);
+            --accent-secondary: #ffaa33;
+            --accent-dark: #cc6d00;
+        }
+
+        body.light-mode {
+            --bg-primary: #fff9f0;
+            --bg-secondary: #fff5e8;
+            --bg-card: #fffbf5;
+            --text-primary: #1a0f0a;
+            --text-secondary: #5a4a3a;
+            --accent: #ff8800;
+            --accent-glow: rgba(255, 136, 0, 0.4);
+            --accent-secondary: #ffaa33;
+            --accent-dark: #cc6d00;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            transition: background 0.5s ease, color 0.5s ease;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                repeating-linear-gradient(0deg, transparent, transparent 2px, var(--accent-glow) 2px, var(--accent-glow) 4px),
+                repeating-linear-gradient(90deg, transparent, transparent 2px, var(--accent-glow) 2px, var(--accent-glow) 4px);
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .navbar {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            padding: 20px 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            background: rgba(26, 15, 10, 0.6);
+            backdrop-filter: blur(20px);
+            border-bottom: 2px solid var(--accent-glow);
+            transition: background 0.3s ease;
+        }
+
+        body.light-mode .navbar {
+            background: rgba(255, 249, 240, 0.6);
+            border-bottom: 2px solid rgba(255, 136, 0, 0.3);
+        }
+
+        .logo {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--accent);
+            text-shadow: 0 0 30px var(--accent-glow), 0 0 60px var(--accent-glow);
+            letter-spacing: 3px;
+            position: relative;
+        }
+
+        .logo::after {
+            content: 'AI';
+            position: absolute;
+            color: var(--accent-secondary);
+            text-shadow: 0 0 30px var(--accent-glow);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            position: relative;
+            padding: 5px 10px;
+        }
+
+        .nav-links a::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--accent);
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .nav-links a:hover::before {
+            width: 100%;
+        }
+
+        .nav-links a:hover {
+            color: var(--accent);
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .theme-toggle {
+            width: 50px;
+            height: 50px;
+            background: var(--bg-card);
+            border-radius: 50%;
+            position: relative;
+            cursor: pointer;
+            border: 2px solid var(--accent);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px var(--accent-glow), inset 0 0 10px var(--accent-glow);
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px var(--accent-glow), inset 0 0 20px var(--accent-glow);
+        }
+
+        .theme-toggle::before {
+            content: '☀';
+            font-size: 24px;
+            transition: all 0.3s ease;
+        }
+
+        body.light-mode .theme-toggle::before {
+            content: '🌙';
+        }
+
+        .hero {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #solar-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            max-width: 900px;
+            padding: 0 20px;
+            opacity: 0;
+            animation: fadeInUp 1.2s ease forwards;
+        }
+
+        h1 {
+            font-size: 82px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, var(--text-primary), var(--accent), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 40px var(--accent-glow);
+            letter-spacing: 2px;
+        }
+
+        .subtitle {
+            font-size: 26px;
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+            animation: fadeInUp 1.2s ease 0.3s both;
+            text-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .cta-button {
+            display: inline-block;
+            padding: 18px 50px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+            color: white;
+            text-decoration: none;
+            font-size: 18px;
+            border-radius: 50px;
+            transition: all 0.3s ease;
+            animation: fadeInUp 1.2s ease 0.6s both;
+            box-shadow: 0 0 40px var(--accent-glow);
+            border: 2px solid var(--accent);
+            position: relative;
+            overflow: hidden;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .cta-button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.6s ease, height 0.6s ease;
+        }
+
+        .cta-button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 50px var(--accent-glow);
+        }
+
+        .section {
+            padding: 120px 50px;
+            position: relative;
+            opacity: 0;
+            animation: fadeIn 1s ease forwards;
+            animation-play-state: paused;
+        }
+
+        .section.visible {
+            animation-play-state: running;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 40px;
+            margin-top: 60px;
+        }
+
+        .feature-card {
+            background: var(--bg-card);
+            padding: 40px;
+            border-radius: 20px;
+            border: 2px solid var(--accent);
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 30px var(--accent-glow);
+            opacity: 0;
+            transform: translateY(50px);
+            animation: fadeInUp 0.8s ease forwards;
+        }
+
+        .feature-card:nth-child(1) { animation-delay: 0.1s; }
+        .feature-card:nth-child(2) { animation-delay: 0.2s; }
+        .feature-card:nth-child(3) { animation-delay: 0.3s; }
+        .feature-card:nth-child(4) { animation-delay: 0.4s; }
+        .feature-card:nth-child(5) { animation-delay: 0.5s; }
+        .feature-card:nth-child(6) { animation-delay: 0.6s; }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, var(--accent-glow), transparent);
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            animation: rotate 4s linear infinite;
+            animation-play-state: paused;
+        }
+
+        .feature-card:hover::before {
+            opacity: 1;
+            animation-play-state: running;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .feature-card:hover {
+            transform: translateY(-15px) scale(1.02);
+            box-shadow: 0 30px 60px var(--accent-glow);
+            border-color: var(--accent-secondary);
+        }
+
+        .feature-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 0 20px var(--accent-glow));
+        }
+
+        .feature-card h3 {
+            font-size: 26px;
+            margin-bottom: 15px;
+            color: var(--accent);
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .feature-card p {
+            color: var(--text-secondary);
+            line-height: 1.8;
+            position: relative;
+            z-index: 1;
+            font-size: 16px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 50px;
+            text-align: center;
+            margin-top: 80px;
+        }
+
+        .stat-item {
+            opacity: 0;
+            transform: scale(0.8);
+            animation: scaleIn 0.6s ease forwards;
+        }
+
+        .stat-item:nth-child(1) { animation-delay: 0.1s; }
+        .stat-item:nth-child(2) { animation-delay: 0.2s; }
+        .stat-item:nth-child(3) { animation-delay: 0.3s; }
+        .stat-item:nth-child(4) { animation-delay: 0.4s; }
+
+        .stat-item h2 {
+            font-size: 58px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px var(--accent-glow);
+            font-weight: bold;
+        }
+
+        .stat-item p {
+            color: var(--text-secondary);
+            font-size: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 50px;
+            border: 2px solid var(--accent);
+            border-radius: 20px;
+            display: flex;
+            justify-content: center;
+            padding-top: 8px;
+            animation: float 2s ease-in-out infinite;
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .scroll-indicator::before {
+            content: '';
+            width: 6px;
+            height: 10px;
+            background: var(--accent);
+            border-radius: 3px;
+            animation: scroll 2s ease-in-out infinite;
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        @keyframes scroll {
+            0% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+        }
+
+        .section-title {
+            font-size: 58px;
+            text-align: center;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, var(--text-primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 40px var(--accent-glow);
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .section-subtitle {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 22px;
+            max-width: 700px;
+            margin: 0 auto 60px;
+            line-height: 1.6;
+        }
+
+        .tech-specs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            margin-top: 60px;
+        }
+
+        .tech-card {
+            background: var(--bg-card);
+            padding: 30px;
+            border-radius: 15px;
+            border: 1px solid var(--accent);
+            box-shadow: 0 0 20px var(--accent-glow);
+            opacity: 0;
+            animation: fadeInUp 0.8s ease forwards;
+        }
+
+        .tech-card:nth-child(1) { animation-delay: 0.2s; }
+        .tech-card:nth-child(2) { animation-delay: 0.3s; }
+        .tech-card:nth-child(3) { animation-delay: 0.4s; }
+
+        .tech-card h4 {
+            color: var(--accent);
+            font-size: 20px;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .tech-card ul {
+            list-style: none;
+            color: var(--text-secondary);
+            line-height: 2;
+        }
+
+        .tech-card ul li::before {
+            content: '▸ ';
+            color: var(--accent);
+            font-weight: bold;
+            margin-right: 10px;
+        }
+/* Chatbot Styles */
+#chatbot-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 10000;
+    font-family: Arial, sans-serif;
+}
+
+#chatbot-button {
+    width: 60px;
+    height: 60px;
+    background: #ff8800;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    cursor: pointer;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    transition: all 0.3s ease;
+}
+
+#chatbot-button:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+}
+
+#chat-window {
+    position: absolute;
+    bottom: 80px;
+    right: 0;
+    width: 350px;
+    height: 500px;
+    background: #1a0f0a;
+    border: 2px solid #ff8800;
+    border-radius: 20px;
+    box-shadow: 0 0 30px rgba(255, 136, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+#chat-header {
+    background: #ff8800;
+    color: white;
+    padding: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+#chat-header h3 {
+    margin: 0;
+    font-size: 18px;
+}
+
+#close-chat {
+    cursor: pointer;
+    font-size: 20px;
+}
+
+#chat-messages {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    color: #ffffff;
+}
+
+#chat-messages .message {
+    margin-bottom: 10px;
+    padding: 10px;
+    border-radius: 10px;
+    max-width: 80%;
+    word-wrap: break-word;
+}
+
+#chat-messages .user {
+    background: #ff8800;
+    align-self: flex-end;
+    margin-left: auto;
+    color: white;
+}
+
+#chat-messages .bot {
+    background: #0f0a05;
+    align-self: flex-start;
+    color: #ffffff;
+}
+
+#chat-input-container {
+    display: flex;
+    padding: 10px 20px;
+    border-top: 1px solid #ff8800;
+}
+
+#chat-input {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid #ff8800;
+    border-radius: 20px;
+    background: #0a0500;
+    color: #ffffff;
+    outline: none;
+}
+
+#send-button {
+    background: #ff8800;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 20px;
+    margin-left: 10px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+#send-button:hover {
+    background: #cc6d00;
+}
+
+/* Light mode adjustments */
+body.light-mode #chat-window {
+    background: #fffbf5;
+    border-color: #ff8800;
+}
+
+body.light-mode #chat-messages {
+    color: #1a0f0a;
+}
+
+body.light-mode #chat-messages .bot {
+    background: #fff5e8;
+    color: #1a0f0a;
+}
+
+body.light-mode #chat-input {
+    background: #ffffff;
+    color: #1a0f0a;
+}
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo glitch" data-text="SOLAR">SOLAR</div>
+        <div class="nav-links">
+            <a href="#home">Home</a>
+            <a href="#features">Features</a>
+            <a href="#technology">Technology</a>
+            <a href="#stats">Impact</a>
+            <a href="#contact">Contact</a>
+            <div class="theme-toggle" id="themeToggle"></div>
+        </div>
+    </nav>
+
+    <section class="hero" id="home">
+        <canvas id="solar-canvas"></canvas>
+        <div class="hero-content">
+            <h1>SOLAR AI</h1>
+            <p class="subtitle">Next-Generation AI-Powered Solar Energy Management System</p>
+            <a href="calc.html" class="cta-button">GET ESTIMATE</a>
+        </div>
+        <div class="scroll-indicator"></div>
+    </section>
+
+    <section class="section" id="features">
+        <h2 class="section-title">Revolutionary Features</h2>
+        <p class="section-subtitle">Cutting-edge technology meets sustainable energy solutions for a smarter tomorrow</p>
+        <div class="features">
+            <div class="feature-card">
+                <div class="feature-icon">⚡</div>
+                <h3>AI-Optimized Efficiency</h3>
+                <p>Our neural networks continuously analyze weather patterns, energy consumption, and grid demands to maximize panel efficiency by up to 35%, delivering more power when you need it most.</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon">🔋</div>
+                <h3>Smart Grid Integration</h3>
+                <p>Seamlessly connect with smart home systems, electric vehicles, and the power grid. Our AI automatically decides when to store, use, or sell your excess energy for maximum returns.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3>Real-Time Monitoring</h3>
+                <p>Access comprehensive analytics through our mobile and web platforms. Track production, consumption, savings, and environmental impact with stunning visualizations and instant alerts.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🛡️</div>
+                <h3>Self-Diagnostic Systems</h3>
+                <p>AI-powered sensors detect and report issues before they become problems. Predictive maintenance alerts and automatic panel cleaning optimization ensure peak performance year-round.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🌍</div>
+                <h3>Carbon Footprint Tracking</h3>
+                <p>Visualize your environmental impact with detailed CO₂ offset calculations, equivalent trees planted metrics, and personalized sustainability achievements that grow with every kilowatt generated.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" id="technology">
+        <h2 class="section-title">Advanced Technology</h2>
+        <p class="section-subtitle">Powered by breakthrough innovations in photovoltaic engineering and artificial intelligence</p>
+        <div class="tech-specs">
+            <div class="tech-card">
+                <h4>Panel Specifications</h4>
+                <ul>
+                    <li>Monocrystalline silicon cells</li>
+                    <li>23.8% conversion efficiency</li>
+                    <li>Bifacial design (30% rear gain)</li>
+                    <li>-0.26%/°C temperature coefficient</li>
+                    <li>1500V system voltage</li>
+                    <li>Anti-reflective nano-coating</li>
+                </ul>
+            </div>
+            <div class="tech-card">
+                <h4>AI Capabilities</h4>
+                <ul>
+                    <li>Deep learning optimization</li>
+                    <li>Weather pattern recognition</li>
+                    <li>Load forecasting algorithms</li>
+                    <li>Blockchain energy trading</li>
+                    <li>Anomaly detection system</li>
+                    <li>Voice-activated controls</li>
+                </ul>
+            </div>
+            <div class="tech-card">
+                <h4>Warranty & Support</h4>
+                <ul>
+                    <li>30-year performance guarantee</li>
+                    <li>25-year product warranty</li>
+                    <li>24/7 AI assistant support</li>
+                    <li>Free firmware updates</li>
+                    <li>Remote diagnostics included</li>
+                    <li>99.9% system uptime SLA</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" id="stats">
+        <h2 class="section-title">Global Impact</h2>
+        <p class="section-subtitle">Together, we're powering the renewable energy revolution</p>
+        <div class="stats">
+            <div class="stat-item">
+                <h2>150K+</h2>
+                <p>Installations</p>
+            </div>
+            <div class="stat-item">
+                <h2>8.5M</h2>
+                <p>Tons CO₂ Saved</p>
+            </div>
+            <div class="stat-item">
+                <h2>99.2%</h2>
+                <p>Customer Satisfaction</p>
+            </div>
+            <div class="stat-item">
+                <h2>45GW</h2>
+                <p>Clean Energy Generated</p>
+            </div>
+        </div>
+    </section>
+<div id="chatbot-container">
+    <div id="chatbot-button">💬</div>
+    <div id="chat-window" style="display: none;">
+        <div id="chat-header">
+            <h3>SolarAI Assistant</h3>
+            <span id="close-chat">✕</span>
+        </div>
+        <div id="chat-messages">
+            <div class="message bot">Hello! I'm your SolarAI assistant. How can I help you today?</div>
+        </div>
+        <div id="chat-input-container">
+            <input type="text" id="chat-input" placeholder="Type your message..." />
+            <button id="send-button">Send</button>
+        </div>
+    </div>
+</div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Theme Toggle
+        const themeToggle = document.getElementById('themeToggle');
+        const body = document.body;
+
+        themeToggle.addEventListener('click', () => {
+            body.classList.toggle('light-mode');
+            updateTheme();
+        });
+
+        // Intersection Observer for fade-in animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -100px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.section').forEach(section => {
+            observer.observe(section);
+        });
+
+        // Three.js Solar Panel Animation
+        const canvas = document.getElementById('solar-canvas');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+
+        // Create larger solar panels with detailed grids
+        const panels = [];
+        const panelGroup = new THREE.Group();
+
+        for (let i = 0; i < 7; i++) {
+            // Main panel body
+            const geometry = new THREE.BoxGeometry(4, 0.15, 5.5);
+            const material = new THREE.MeshPhongMaterial({
+                color: 0x0a0a1a,
+                emissive: 0xff0000,
+                emissiveIntensity: 0.3,
+                shininess: 100,
+                specular: 0xff0000
+            });
+            
+            const panel = new THREE.Mesh(geometry, material);
+            panel.position.x = (i - 3) * 5;
+            panel.position.y = Math.sin(i * 0.5) * 2.5;
+            panel.position.z = Math.cos(i * 0.3) * 2;
+            panel.rotation.x = -0.2;
+            
+            // Create detailed grid pattern
+            const gridGroup = new THREE.Group();
+            
+            // Main grid lines (outer edges)
+            const edges = new THREE.EdgesGeometry(geometry);
+            const mainGrid = new THREE.LineSegments(
+                edges,
+                new THREE.LineBasicMaterial({ 
+                    color: 0xff0000,
+                    linewidth: 2
+                })
+            );
+            gridGroup.add(mainGrid);
+            
+            // Create inner grid cells (6x8 grid)
+            const cellGeometry = new THREE.PlaneGeometry(4, 5.5);
+            const cellMaterial = new THREE.LineBasicMaterial({ 
+                color: 0xff0000,
+                transparent: true,
+                opacity: 0.6
+            });
+            
+            // Vertical lines
+            for (let v = -3; v <= 3; v++) {
+                const lineGeometry = new THREE.BufferGeometry();
+                const vertices = new Float32Array([
+                    v * 0.65, -2.75, 0.08,
+                    v * 0.65, 2.75, 0.08
+                ]);
+                lineGeometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+                const line = new THREE.Line(lineGeometry, cellMaterial);
+                gridGroup.add(line);
+            }
+            
+            // Horizontal lines
+            for (let h = -4; h <= 4; h++) {
+                const lineGeometry = new THREE.BufferGeometry();
+                const vertices = new Float32Array([
+                    -2, h * 0.68, 0.08,
+                    2, h * 0.68, 0.08
+                ]);
+                lineGeometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+                const line = new THREE.Line(lineGeometry, cellMaterial);
+                gridGroup.add(line);
+            }
+            
+            panel.add(gridGroup);
+            
+            // Add glowing particles around panel
+            const particleGeometry = new THREE.BufferGeometry();
+            const particleCount = 20;
+            const positions = new Float32Array(particleCount * 3);
+            
+            for (let p = 0; p < particleCount * 3; p += 3) {
+                positions[p] = (Math.random() - 0.5) * 5;
+                positions[p + 1] = (Math.random() - 0.5) * 6;
+                positions[p + 2] = (Math.random() - 0.5) * 0.5;
+            }
+            
+            particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const particleMaterial = new THREE.PointsMaterial({
+                color: 0xff0000,
+                size: 0.1,
+                transparent: true,
+                opacity: 0.8,
+                blending: THREE.AdditiveBlending
+            });
+            
+            const particles = new THREE.Points(particleGeometry, particleMaterial);
+            panel.add(particles);
+            
+            panels.push({ mesh: panel, particles: particles });
+            panelGroup.add(panel);
+        }
+
+        scene.add(panelGroup);
+
+        // Enhanced lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+        scene.add(ambientLight);
+
+        const pointLight = new THREE.PointLight(0xff0000, 1.5, 100);
+        pointLight.position.set(0, 10, 10);
+        scene.add(pointLight);
+
+        const pointLight2 = new THREE.PointLight(0xff0000, 1, 100);
+        pointLight2.position.set(10, -5, -10);
+        scene.add(pointLight2);
+
+        const pointLight3 = new THREE.PointLight(0x00ffff, 0.8, 100);
+        pointLight3.position.set(-10, 5, 5);
+        scene.add(pointLight3);
+
+        camera.position.z = 18;
+        camera.position.y = 4;
+
+        // Animation
+        let mouseX = 0;
+        let mouseY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+            mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const time = Date.now() * 0.001;
+
+            // Rotate panel group
+            panelGroup.rotation.y = time * 0.15;
+            
+            // Individual panel animations
+            panels.forEach((panelObj, index) => {
+                const panel = panelObj.mesh;
+                const particles = panelObj.particles;
+                
+                panel.rotation.y = Math.sin(time * 0.5 + index) * 0.15;
+                panel.rotation.x = -0.2 + Math.cos(time * 0.3 + index) * 0.1;
+                panel.position.y = Math.sin(time * 0.5 + index * 0.5) * 2.5;
+                
+                // Animate particles
+                const positions = particles.geometry.attributes.position.array;
+                for (let i = 0; i < positions.length; i += 3) {
+                    positions[i + 1] += Math.sin(time + i) * 0.01;
+                }
+                particles.geometry.attributes.position.needsUpdate = true;
+                particles.rotation.z = time * 0.2;
+            });
+
+            // Camera movement based on mouse
+            camera.position.x += (mouseX * 4 - camera.position.x) * 0.05;
+            camera.position.y += (mouseY * 4 - camera.position.y + 4) * 0.05;
+            camera.lookAt(scene.position);
+
+            // Animate lights
+            pointLight.position.x = Math.sin(time * 0.5) * 10;
+            pointLight.position.z = Math.cos(time * 0.5) * 10;
+            
+            pointLight2.position.x = Math.cos(time * 0.3) * 15;
+            pointLight2.position.y = Math.sin(time * 0.4) * 8;
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Parallax scrolling effect
+        window.addEventListener('scroll', () => {
+            const scrolled = window.pageYOffset;
+            const parallaxElements = document.querySelectorAll('.feature-card');
+            
+            parallaxElements.forEach((el, index) => {
+                const speed = 0.3 + (index * 0.05);
+                const yPos = -(scrolled * speed / 100);
+                const rect = el.getBoundingClientRect();
+                
+                if (rect.top < window.innerHeight && rect.bottom > 0) {
+                    el.style.transform = `translateY(${yPos}px)`;
+                }
+            });
+
+            // Parallax for stats
+            const statItems = document.querySelectorAll('.stat-item');
+            statItems.forEach((el, index) => {
+                const speed = 0.2;
+                const yPos = -(scrolled * speed / 100);
+                const rect = el.getBoundingClientRect();
+                
+                if (rect.top < window.innerHeight && rect.bottom > 0) {
+                    el.style.transform = `translateY(${yPos}px) scale(1)`;
+                }
+            });
+        });
+
+        // Update Three.js materials based on theme
+        function updateTheme() {
+            const isLight = body.classList.contains('light-mode');
+            panels.forEach(panelObj => {
+                const panel = panelObj.mesh;
+                panel.material.color.setHex(isLight ? 0xe8e8f0 : 0x0a0a1a);
+                panel.material.emissiveIntensity = isLight ? 0.15 : 0.3;
+                panel.material.emissive.setHex(isLight ? 0xff0000 : 0xff0000);
+            });
+            ambientLight.intensity = isLight ? 0.7 : 0.4;
+            pointLight.intensity = isLight ? 1.2 : 1.5;
+        }
+
+        // Smooth scroll for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+       // Chatbot JavaScript
+document.addEventListener('DOMContentLoaded', function() {
+    const chatButton = document.getElementById('chatbot-button');
+    const chatWindow = document.getElementById('chat-window');
+    const closeChat = document.getElementById('close-chat');
+    const chatMessages = document.getElementById('chat-messages');
+    const chatInput = document.getElementById('chat-input');
+    const sendButton = document.getElementById('send-button');
+
+    // Toggle chat window
+    chatButton.addEventListener('click', function() {
+        chatWindow.style.display = chatWindow.style.display === 'none' ? 'flex' : 'none';
+    });
+
+    closeChat.addEventListener('click', function() {
+        chatWindow.style.display = 'none';
+    });
+
+    // Send message function
+    function sendMessage() {
+        const message = chatInput.value.trim();
+        if (message === '') return;
+
+        // Add user message
+        addMessage(message, 'user');
+        chatInput.value = '';
+
+        // Show typing indicator
+        const typingIndicator = addMessage('Typing...', 'bot');
+        
+        // Get AI response
+        getAIResponse(message).then(response => {
+            // Remove typing indicator
+            chatMessages.removeChild(typingIndicator);
+            // Add AI response
+            addMessage(response, 'bot');
+        }).catch(error => {
+            // Remove typing indicator
+            chatMessages.removeChild(typingIndicator);
+            // Add error message
+            addMessage('Sorry, I encountered an error. Please try again.', 'bot');
+            console.error('Chatbot error:', error);
+        });
+    }
+
+    // Add message to chat
+    function addMessage(text, sender) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${sender}`;
+        messageDiv.textContent = text;
+        chatMessages.appendChild(messageDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        return messageDiv;
+    }
+
+    // Handle send button click
+    sendButton.addEventListener('click', sendMessage);
+
+    // Handle Enter key press
+    chatInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            sendMessage();
+        }
+    });
+
+    // AI Response Function using OpenRouter API with Google Gemma 3 27B
+    async function getAIResponse(message) {
+        try {
+            const API_KEY = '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'; // Replace with your actual API key
+            
+            const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${API_KEY}`,
+                    'HTTP-Referer': window.location.origin, // Optional: for rankings
+                    'X-Title': 'SolarAI Chatbot' // Optional: for rankings
+                },
+                body: JSON.stringify({
+                    model: 'google/gemma-3-27b-it:free', // Confirm this model ID on OpenRouter
+                    messages: [
+                        {
+                            role: 'user',
+                            content: message
+                        }
+                    ],
+                    max_tokens: 150,
+                    temperature: 0.7
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            
+            // Extract the response
+            if (data && data.choices && data.choices[0] && data.choices[0].message) {
+                return data.choices[0].message.content;
+            } else {
+                return 'hello dawg';
+            }
+        } catch (error) {
+            console.error('Error fetching AI response:', error);
+            throw error;
+        }
+    }
+});
+
+    </script>
+</body>
+</html>
